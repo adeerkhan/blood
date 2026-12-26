@@ -403,10 +403,10 @@ fn psamp_run_linux_libprof(
 }
 
 /// Whether Linux `perf` unavailability may fall back to self-time-only `libprof.so` `SIGPROF`.
-/// Disabled when `--callers` is requested because callers require call stacks (falling back would
-/// report empty caller histograms and suppress the `perf --all-user` retry in `exec_profile_v2`).
-priv fn psamp_allow_sigprof_fallback(sampler_mode: str, want_callers: bool) -> bool {
-    sampler_mode == "auto" && !want_callers
+/// Disabled when `--callers` or `--lines` is requested because both need call addresses (falling
+/// back would report empty caller/line data and suppress the `perf --all-user` retry).
+priv fn psamp_allow_sigprof_fallback(sampler_mode: str, want_addrs: bool) -> bool {
+    sampler_mode == "auto" && !want_addrs
 }
 
 /// Runs the requested (or host-default) sampling backend, optional `dsymutil` + external
@@ -483,6 +483,8 @@ pub fn prof_collect_samples(
         let lp_hint = psamp_libprof_build_hint()
         let perf_perm_hint = if want_callers {
             "try `sudo sysctl kernel.perf_event_paranoid=-1` or $perf_inst (--callers requires call stacks; SIGPROF fallback is disabled)"
+        } else if sample_lines {
+            "try `sudo sysctl kernel.perf_event_paranoid=-1` or $perf_inst (--lines requires perf raw PCs; SIGPROF fallback is disabled)"
         } else {
             let msg = "try `sudo sysctl kernel.perf_event_paranoid=-1`, $perf_inst,"
             msg.push(" or $lp_hint for SIGPROF fallback")
@@ -490,6 +492,8 @@ pub fn prof_collect_samples(
         }
         let perf_missing_hint = if want_callers {
             "$perf_inst (--callers requires call stacks; SIGPROF fallback is disabled)"
+        } else if sample_lines {
+            "$perf_inst (--lines requires perf raw PCs; SIGPROF fallback is disabled)"
         } else {
             "$perf_inst, or $lp_hint for SIGPROF fallback"
         }
@@ -533,7 +537,7 @@ pub fn prof_collect_samples(
             }
             if !perf_ok {
                 let perf_hint = if perf_err_msg == "perf not found" { perf_missing_hint } else { perf_perm_hint }
-                if perf_unavail && psamp_allow_sigprof_fallback(mode, want_callers) {
+                if perf_unavail && psamp_allow_sigprof_fallback(mode, want_callers || sample_lines) {
                     if psamp_find_libprof(workspace_root) is .Some(lp) {
                         notes.push("perf unavailable ($perf_err_msg); falling back to $lp")
                         match psamp_run_linux_libprof(lp, bin, req, work_dir) {

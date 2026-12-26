@@ -493,7 +493,7 @@ priv fn prof_retry_linux_perf_user(
 /// timed run suite. Shared by `exec_profile_v2` and `profile_bin_standalone`.
 priv fn prof_preflight_linux_sampler(req: ProfileRequest, search_root: str, fmt: blood.diag.RenderFormat) -> Option<blood.diag.Rendered> needs { std.os.Libc, std.sys.Fs } {
     if std.os.target_os() != 0u8 { return Option.None }
-    let ProfileMode.Sample { callers, sampler, .. } = req.mode else { return Option.None }
+    let ProfileMode.Sample { lines, callers, sampler, .. } = req.mode else { return Option.None }
     let smode = sampler ?? "auto"
     let want_callers = callers is Option.Some
     if smode == "sigprof" {
@@ -501,12 +501,18 @@ priv fn prof_preflight_linux_sampler(req: ProfileRequest, search_root: str, fmt:
             let why = "libprof.so not found; ${psamp_libprof_build_hint()}"
             return Option.Some(prof_k2_error("profiler_unavailable", why, fmt))
         }
+        if lines {
+            return Option.Some(prof_k2_error("invalid_request", "--lines needs raw PCs from perf; libprof.so (SIGPROF) emits symbol names only. Use --sampler=perf, macOS sample, or xctrace", fmt))
+        }
         return Option.None
     }
     if blood.drive_core.find_host_tool("perf", blood.drive_core.ToolKind.LinuxPerf) is Option.None {
+        let perf_inst = blood.drive_core.host_tool_install_hint_for(0u8, "perf")
+        if lines {
+            return Option.Some(prof_k2_error("profiler_unavailable", "perf not found; $perf_inst (--lines requires perf raw PCs; SIGPROF fallback is disabled)", fmt))
+        }
         let can_fb = smode == "auto" && !want_callers && psamp_find_libprof(search_root) is Option.Some
         if !can_fb {
-            let perf_inst = blood.drive_core.host_tool_install_hint_for(0u8, "perf")
             let why = if want_callers {
                 "perf not found; $perf_inst (--callers requires call stacks; SIGPROF fallback is disabled)"
             } else if smode == "perf" {

@@ -1259,7 +1259,7 @@ test "profile sample: caller histogram, --callers filtering, rendering, JSON sha
     assert prof_sample_validate_req_for(ProfileRequest { entry: "e", mode: ProfileMode.Sample { callers: Option.Some("hot"), sampler: Option.Some("perf") } }, 0u8, linux) is Option.None
     assert prof_sample_validate_req_for(ProfileRequest { entry: "e", mode: ProfileMode.Sample { callers: Option.Some("hot") }, save: Option.Some("b") }, 0u8, linux) is Option.Some
     assert prof_sample_validate_req_for(ProfileRequest { entry: "e", mode: ProfileMode.Sample { callers: Option.Some("") } }, 0u8, linux) is Option.Some
-    // #4092 P1: automatic SIGPROF fallback is disabled when --callers is requested.
+    // #4092 P1: automatic SIGPROF fallback is disabled when --callers or --lines is requested.
     assert psamp_allow_sigprof_fallback("auto", false)
     assert !psamp_allow_sigprof_fallback("auto", true)
     assert !psamp_allow_sigprof_fallback("perf", false)
