@@ -6250,6 +6250,8 @@ priv fn qv2_assert_frozen_test_batch(
     let bad_entry = qv2_run(CliInvocation { db: db.clone(), branch: "main", read_only_store: true, format: .Compact, cmd: .Build { entry: "app.test_helper", out: "$dir/$tag-helper.bin" } }, root.clone(), mut lib, id.clone(), mut p)?
     qv2_expect_code(tag, "bad_entry", bad_entry, 1u8)
     assert bad_entry.text.contains("expected exactly one build entry")
+    assert bad_entry.text.contains("no definition named `app.test_helper`")
+    assert bad_entry.text.contains("`main` candidates: app.main")
     let bad_cdylib = qv2_run(CliInvocation { db: db.clone(), branch: "main", read_only_store: true, format: .Compact, cmd: .Build { entry: "app", out: "$dir/$tag-lib.so", kind: .CDylib } }, root.clone(), mut lib, id.clone(), mut p)?
     qv2_expect_code(tag, "bad_cdylib", bad_cdylib, 1u8)
     assert bad_cdylib.text.contains("no @export functions found")

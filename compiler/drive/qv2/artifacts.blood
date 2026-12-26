@@ -451,6 +451,23 @@ priv fn qv2_unlisted_member_message(
     .Some("$shown is not a member of this workspace; run `blood check` inside $shown")
 }
 
+/// Explain a `Build` that did not select exactly one root: list matched names, or the package's
+/// `main` candidates when `entry` names nothing (the common `file.main` vs `namespace.main` typo).
+priv fn qv2_build_entry_detail(decls: [V2Decl], got: Vec<str>, entry: str) -> str {
+    if got.len() != 0 {
+        return "expected exactly one build entry: $entry (matched ${got.len()} definitions: ${std.text.join(got, ", ")})"
+    }
+    let cands: Vec<str> = []
+    for d in decls {
+        if d.is_test || d.name.label != "main" { continue }
+        let full = blood.declared_join(d.name.ns, d.name.label)
+        if full != entry && !cands.contains(full) { cands.push(full.clone()) }
+    }
+    cands.sort()
+    if cands.len() == 0 { return "expected exactly one build entry: $entry (no definition named `$entry` and no `main` definitions in scope)" }
+    "expected exactly one build entry: $entry (no definition named `$entry`; `main` candidates: ${std.text.join(cands, ", ")})"
+}
+
 fn qv2_host_roots(mut disk: blood.drive_core.Disk, root: str, mut owner: blood.store_v2.Session, mut request: blood.query.QueryRequest, cmd: Command, decls: Vec<V2Decl>, shape: V2BuildShape) -> Vec<V2Root> needs { std.os.Libc, std.sys.Fs } fails { HostRefusal } {
     let key = blood.query.close_target_key()
     let target = match request.parameters.get_view(key) {
@@ -516,7 +533,11 @@ fn qv2_host_roots(mut disk: blood.drive_core.Disk, root: str, mut owner: blood.s
         }
         selected.push(V2Root { product, name: full, native, path: d.path.clone() })
     }
-    if cmd is .Build { entry, .. } && selected.len() != 1 { fail HostRefusal { text: "expected exactly one build entry: $entry" } }
+    if cmd is .Build { entry, .. } && selected.len() != 1 {
+        let got: Vec<str> = []
+        for r in selected.view_of() { got.push(r.name.clone()) }
+        fail HostRefusal { text: qv2_build_entry_detail(decls.view_of(), got, entry.clone()) }
+    }
     if pending_native_callbacks.len() != 0 {
         qv2_set_native_target(mut request, move target, move pending_ffi_packages, move pending_native_callbacks)
     }
