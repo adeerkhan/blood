@@ -682,6 +682,20 @@ pub fn std.Vec.truncate<T>(mut v: std.Vec<T>, len: u64) {
     v.items.truncate(len)
 }
 
+/// Sets `v`'s length to `new_len`: truncates in place when shrinking, and when growing reserves
+/// once and appends clones of `fill` so spare capacity is never exposed uninitialised. Reusing a
+/// numeric scratch buffer across sizes therefore keeps its allocation (`v.resize(n, 0.0f32)`).
+pub fn std.Vec.resize<T: std.Clone>(mut v: std.Vec<T>, new_len: u64, fill: T) {
+    let cur: u64 = v.items.len();
+    if new_len <= cur {
+        v.items.truncate(new_len);
+    } else {
+        let add: u64 = new_len - cur;
+        v.items.reserve(add);
+        for _ in 0..add { v.items.push(fill.clone()) }
+    }
+}
+
 /// Reserves once and appends clones of `more`'s items in order, leaving `more` intact.
 pub fn std.Vec.append_cloned<T: std.Clone>(mut v: std.Vec<T>, more: std.Vec<T>) {
     let src: [T] = more.items.slice(0, more.items.len());

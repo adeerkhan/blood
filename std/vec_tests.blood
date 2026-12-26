@@ -2413,3 +2413,30 @@ test "Vec.slice traps bounds_check on reversed and out-of-range bounds" {
         }
     }
 }
+
+@budget(max_heap_allocs: 0) priv fn resize_in_cap(mut v: Vec<u64>, n: u64, fill: u64) { v.resize(n, fill) }
+@budget(max_heap_allocs: 1) priv fn resize_grow(mut v: Vec<u64>, n: u64, fill: u64) { v.resize(n, fill) }
+
+test "Vec.resize grows with cloned fill, shrinks in place, and reuses capacity" {
+    let nums: Vec<f32> = [1.0f32, 2.0]
+    nums.resize(4u64, 0.5f32)
+    assert nums.len() == 4u64 && nums[2] == 0.5f32 && nums[3] == 0.5f32
+    nums.resize(2u64, 9.0f32)
+    assert nums.len() == 2u64 && nums[1] == 2.0f32
+    nums.resize(3u64, -1.0f32)
+    assert nums.len() == 3u64 && nums[2] == -1.0f32
+
+    let names: Vec<str> = ["a"]
+    names.resize(3u64, "fill")
+    assert names.len() == 3u64 && names[0] == "a" && names[1] == "fill" && names[2] == "fill"
+    names.resize(0u64, "unused")
+    assert names.is_empty()
+
+    let reserved: Vec<u64> = Vec.with_capacity(8u64)
+    resize_in_cap(mut reserved, 5u64, 7u64)
+    assert reserved.len() == 5u64 && reserved[4] == 7u64
+    resize_in_cap(mut reserved, 2u64, 0u64)
+    assert reserved.len() == 2u64
+    resize_grow(mut reserved, 9u64, 3u64)
+    assert reserved.len() == 9u64 && reserved[8] == 3u64
+}
