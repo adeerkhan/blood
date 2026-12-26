@@ -167,11 +167,13 @@ test "cli_parse: blood bench parses defaults, flags, targets, and requires compi
             assert req.opts.warmup_ms is Option.None
             assert req.opts.min_ms is Option.None
             assert !req.opts.hw
+            assert req.opt is Option.None && req.lto is Option.None && req.pgo is Option.None
         }
         _ => assert false
     }
     let full = pa([
-        "bench", "-k", "sum", "--samples", "7", "--warmup-ms", "0", "--min-ms", "50", "--hw", "--json",
+        "bench", "-k", "sum", "--samples", "7", "--warmup-ms", "0", "--min-ms", "50", "--opt", "2",
+        "--lto", "thin", "--pgo", "generate=/tmp/pgo", "--hw", "--json",
         "src/a.blood", "bench/", "app.bench_sum",
     ])?
     assert full.format is blood.diag.RenderFormat.Json
@@ -182,6 +184,12 @@ test "cli_parse: blood bench parses defaults, flags, targets, and requires compi
             assert req.opts.warmup_ms is Option.Some(0u64)
             assert req.opts.min_ms is Option.Some(50u64)
             assert req.opts.hw
+            assert req.opt is Option.Some(blood.drive_core.OptLevel.O2)
+            assert req.lto is Option.Some(blood.drive_core.LtoMode.Thin)
+            match req.pgo {
+                Option.Some(blood.drive_core.PgoMode.Generate { dir }) => assert dir == "/tmp/pgo"
+                _ => assert false
+            }
             assert req.targets.len() == 3u64
             assert req.targets[0] == "src/a.blood" && req.targets[1] == "bench/" && req.targets[2] == "app.bench_sum"
         }
@@ -238,6 +246,10 @@ test "cli_parse: blood bench parses --compare, --save, --sums, and --twin and re
     assert try { pa(["bench", "--vs", "prev.jsonl"])?; false } catch { e => e is CliError.UnknownFlag { .. } }
     let bh = verb_help("bench")
     assert bh.contains("--compare") && !bh.contains("--against") && !bh.contains("--vs")
+    assert bh.contains("--opt") && bh.contains("--lto") && bh.contains("--pgo")
+    for bad in ["--opt", "--lto", "--pgo"] {
+        assert try { pa(["bench", bad.clone(), "nope"])?; false } catch { e => e is CliError.BadOperand { .. } }
+    }
 }
 
 test "cli_parse: --self-profile-trace parses before and after verb and requires path" {
@@ -1364,6 +1376,9 @@ priv fn sample_argv_for_flag(verb: str, flag: str) -> Vec<str> {
     if verb == "bench" {
         if flag == "-k" { return ["bench", "-k", "sum"] }
         if flag == "--samples" || flag == "--warmup-ms" || flag == "--min-ms" { return ["bench", flag.clone(), "3"] }
+        if flag == "--opt" { return ["bench", "--opt", "2"] }
+        if flag == "--lto" { return ["bench", "--lto", "thin"] }
+        if flag == "--pgo" { return ["bench", "--pgo", "generate"] }
         if flag == "--save" || flag == "--compare" || flag == "--sums" || flag == "--twin" { return ["bench", flag.clone(), "val"] }
         return ["bench", flag.clone()]
     }
