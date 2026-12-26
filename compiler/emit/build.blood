@@ -179,11 +179,27 @@ pub fn wasm_filter_sources(mut disk: blood.drive_core.Disk, root: str, reached: 
     }
 }
 
+/// Actionable hint for a linker that cannot find a `-l<name>` library: native FFI packages
+/// need a `lib<name>.so` dev symlink on `LIBRARY_PATH` at link time and the directory on
+/// `LD_LIBRARY_PATH` at run time (wheels often ship only `lib<name>.so.<N>`).
+priv fn link_missing_library_hint(stderr: str) -> Option<str> {
+    if stderr.contains("cannot find -l") || stderr.contains("unable to find library -l") {
+        return Option.Some("hint: the linker cannot find a `-l<name>` library; put a directory holding `lib<name>.so` on LIBRARY_PATH (wheels and runtime packages may ship only `lib<name>.so.<N>`; symlink `lib<name>.so` to it), and set LD_LIBRARY_PATH to that directory when running")
+    }
+    Option<str>.None
+}
+
 /// Convert a \`LinkFault\` into a structured \`Fault\` for unified reporting.
 pub fn link_fault_to_fault(err: blood.drive_core.LinkFault) -> blood.drive_core.Fault {
     match err {
         blood.drive_core.LinkFault.Spawn { at, path } => blood.drive_core.build_fault_word(blood.drive_core.Stage.Lower, at, "could not start $path", blood.Code.Emit)
-        blood.drive_core.LinkFault.Cc { at, exit, stderr } => blood.drive_core.build_fault_word(blood.drive_core.Stage.Lower, at, "link exit $exit: $stderr", blood.Code.Emit)
+        blood.drive_core.LinkFault.Cc { at, exit, stderr } => {
+            let text = "link exit $exit: $stderr"
+            match link_missing_library_hint(stderr) {
+                Option.Some(hint) => blood.drive_core.build_fault_word(blood.drive_core.Stage.Lower, at, "$text; $hint", blood.Code.Emit)
+                Option.None => blood.drive_core.build_fault_word(blood.drive_core.Stage.Lower, at, text, blood.Code.Emit)
+            }
+        }
     }
 }
 

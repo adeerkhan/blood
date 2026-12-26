@@ -3275,12 +3275,14 @@ priv fn terminal_output(move rendered: blood.diag.Rendered, format: blood.diag.R
 test "K2 native link converters retain every linker and native fault variant" {
     let link_spawn = blood.diag.render_fault(blood.emit.link_fault_to_fault(.Spawn { at: "link app", path: "missing-cc" }), .Compact)
     let link_cc = blood.diag.render_fault(blood.emit.link_fault_to_fault(.Cc { at: "link app", exit: 1u32, stderr: "linker stderr" }), .Compact)
+    let link_missing = blood.diag.render_fault(blood.emit.link_fault_to_fault(.Cc { at: "link app", exit: 1u32, stderr: "ld: error: cannot find -lnvrtc" }), .Compact)
     let native_spawn = blood.diag.render_fault(blood.emit.native_fault_to_fault(.Spawn { at: "native compile", path: "missing-cc" }), .Compact)
     let native_cc = blood.diag.render_fault(blood.emit.native_fault_to_fault(.Cc { at: "native.c", exit: 2u32, stderr: "native stderr" }), .Compact)
     let native_cc_empty = blood.diag.render_fault(blood.emit.native_fault_to_fault(.Cc { at: "native.c", exit: 7, stderr: "" }), .Compact)
     let native_io = blood.diag.render_fault(blood.emit.native_fault_to_fault(.Io { op: .Read, code: std.os.EIO, path: "native.c" }), .Compact)
     assert link_spawn.contains("could not start missing-cc") && link_spawn.contains("link app")
-    assert link_cc.contains("link exit 1: linker stderr") && link_cc.contains("link app")
+    assert link_cc.contains("link exit 1: linker stderr") && link_cc.contains("link app") && !link_cc.contains("LIBRARY_PATH")
+    assert link_missing.contains("cannot find -lnvrtc") && link_missing.contains("LIBRARY_PATH") && link_missing.contains("LD_LIBRARY_PATH") && link_missing.contains("lib<name>.so")
     assert native_spawn.contains("could not start missing-cc") && native_spawn.contains("native compile")
     assert native_cc.contains("cc exit 2: native stderr") && native_cc.contains("native.c")
     assert native_cc_empty == "[lower] rejected emit: cc exit 7:  (native.c)"
