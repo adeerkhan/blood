@@ -2861,6 +2861,10 @@ pub fn std.rt.slice_elem_swap_at<T: std.Portable + std.Storable>(pin_addr: u64, 
 /// Splits `items` into provably disjoint contiguous mutable sub-slices of `chunk_len` elements
 /// (the last chunk shorter when `items.len` is not a multiple) and runs `f(chunk_idx, mut chunk)`
 /// in parallel across `Tasks` workers using dynamic atomic work-stealing over chunks.
+/// `chunk_len` is the dispatch granularity, so it is the main tuning knob: one task per tiny
+/// slice pays scheduling overhead (1-row chunks of a 64-row GEMM ran ~3.5x slower than 4-8-row
+/// chunks on a 28-worker pool), while chunks much larger than `items.len() / (2 * Tasks.width())`
+/// leave workers idle; a few chunks per worker is a reasonable start, and measure both ends.
 /// Every chunk is visited once, even when the parent is cancelled; a custom `Tasks` layer that
 /// drops a worker or returns before every worker ends traps instead of leaving chunks unvisited.
 /// Traps `requires_violation` when `chunk_len == 0`; does nothing when `items.len == 0`.
