@@ -123,6 +123,19 @@ test "lint SwappableStrParams: flags 4+ consecutive read str params and skips mu
     assert LintReport.count_rule(ok_split, RuleId.SwappableStrParams) == 0
 }
 
+test "lint ExternSliceWithoutPtr: flags a middle slice parameter that crosses as (ptr, len) and skips @ptr or trailing slices" {
+    let bad = lint(snippet_subject("namespace demo;\nextern service C { fn f(buf: [u8], n: u64) -> u64 = \"f\"; }", 0)?, LintConfig.empty())
+    assert LintReport.count_rule(bad, RuleId.ExternSliceWithoutPtr) == 1
+    assert bad.findings[0].severity is Severity.Advice
+    assert bad.findings[0].message.contains("`f`") && bad.findings[0].message.contains("(ptr, len)")
+    let ptr_ok = lint(snippet_subject("namespace demo;\nextern service C { fn f(@ptr buf: [u8], n: u64) -> u64 = \"f\"; }", 0)?, LintConfig.empty())
+    assert LintReport.count_rule(ptr_ok, RuleId.ExternSliceWithoutPtr) == 0
+    let last_ok = lint(snippet_subject("namespace demo;\nextern service C { fn f(n: u64, buf: [u8]) -> u64 = \"f\"; }", 0)?, LintConfig.empty())
+    assert LintReport.count_rule(last_ok, RuleId.ExternSliceWithoutPtr) == 0
+    let svc_ok = lint(snippet_subject("namespace demo;\nservice S { fn f(buf: [u8], n: u64) -> u64; }", 0)?, LintConfig.empty())
+    assert LintReport.count_rule(svc_ok, RuleId.ExternSliceWithoutPtr) == 0
+}
+
 test "lint RedundantIsBeforeMatch: flags if x is V { match x } and skips else or intervening stmt" {
     let e = "namespace demo;\nenum E { A { v: u64 }, B }\nfn side() {}\n"
     let bad = lint(snippet_subject("${e}fn f(x: E) { if x is .A { .. } { match x { .A { .. } => side(), .B => () } } }", 2)?, LintConfig.empty())

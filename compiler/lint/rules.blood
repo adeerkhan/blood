@@ -256,6 +256,31 @@ priv fn any_checked_cfg(checked: blood.Checked, pred: blood.cfg.Cfg -> bool) -> 
     checked.step_cfg is .Some(sc) && pred(sc)
 }
 
+/// Rule: `ExternSliceWithoutPtr` — a slice parameter in a foreign `extern service` op that lacks
+/// `@ptr` and is followed by more parameters: it crosses C as `(ptr, len)` and silently shifts
+/// every later C argument one register/slot. A trailing slice spells a natural `(ptr, len)` pair.
+priv fn check_extern_slice_without_ptr(subject: LintSubject, mut out: LintReport) {
+    let Option.Some(sig) = subject.sig else { return }
+    let blood.SigNode.Service { foreign, ops, .. } = sig.node else { return }
+    if !foreign { return }
+    for op in ops {
+        let n: u64 = op.params.len()
+        for i in 0..n {
+            if i + 1u64 >= n || i >= 64u64 || ((op.ptr_params >> i) & 1u64) != 0u64 { continue }
+            let is_slice = match peel_sig_ty_idx(sig.types, op.params[i].ty) {
+                Option.Some(idx) => sig.types.nodes[idx] is blood.TyNode.Slice { .. }
+                Option.None => false
+            }
+            if is_slice {
+                flag_finding(mut out, RuleId.ExternSliceWithoutPtr, subject.def_name, blood.Site.Whole,
+                    "extern service `${subject.label()}` op `${op.name}` passes slice parameter ${i + 1u64} without `@ptr`; it crosses as `(ptr, len)` and shifts the ${n - i - 1u64} later C argument(s)",
+                    "add `@ptr` to pass one pointer, or move the slice to the last parameter so `(ptr, len)` matches the C pair")
+                break
+            }
+        }
+    }
+}
+
 /// Shared implementation for `lint_intrinsic_with_domains` and test-only `lint` / `lint_intrinsic`
 /// without cloning `subject` or `cfg`. Matches `subject.def.kind` once and returns
 /// `(report, is_fn, complete, cache_domains)`.
@@ -291,6 +316,7 @@ priv fn lint_core(
         || rule_on(allowed_mask, RuleId.ManualForElse)
     if rule_on(allowed_mask, RuleId.UnsafeTextPushByte) { check_unsafe_text_push_byte(subject, mut out) }
     if rule_on(allowed_mask, RuleId.SilentTryDiscard) { check_silent_try_discard(subject, mut out) }
+    if rule_on(allowed_mask, RuleId.ExternSliceWithoutPtr) { check_extern_slice_without_ptr(subject, mut out) }
     if subject.visibility is Visibility.Public { check_std_naming(subject, allowed_mask, cfg.lexicon, mut out) }
     let shared_perf_index = check_perf_rules(subject, allowed_mask, mut out)
 
