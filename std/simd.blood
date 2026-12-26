@@ -775,11 +775,8 @@ pub fn std.simd.f32x4.reduce_add(v: simd<f32, 4>) -> f32 = @intrinsic("simd_redu
     let xs: [f32; 4] = std.simd.f32x4.to_array(v)
     std.simd.f32x4.from_array([xs[0].abs(), xs[1].abs(), xs[2].abs(), xs[3].abs()])
 }
-/// Every lane's square root, correctly rounded.
-@inline pub fn std.simd.f32x4.sqrt(v: simd<f32, 4>) -> simd<f32, 4> {
-    let xs: [f32; 4] = std.simd.f32x4.to_array(v)
-    std.simd.f32x4.from_array([xs[0].sqrt(), xs[1].sqrt(), xs[2].sqrt(), xs[3].sqrt()])
-}
+/// Every lane's square root, correctly rounded (`llvm.sqrt` on a vector).
+@inline pub fn std.simd.f32x4.sqrt(v: simd<f32, 4>) -> simd<f32, 4> = @intrinsic("simd_sqrt");
 /// The smaller lane of each pair (a NaN operand is not ordered, so `b` wins).
 @inline(always) pub fn std.simd.f32x4.min(a: simd<f32, 4>, b: simd<f32, 4>) -> simd<f32, 4> { std.simd.f32x4.select(a < b, a, b) }
 
@@ -868,14 +865,8 @@ pub fn std.simd.f32x8.reduce_add(v: simd<f32, 8>) -> f32 = @intrinsic("simd_redu
         xs[4].abs(), xs[5].abs(), xs[6].abs(), xs[7].abs(),
     ])
 }
-/// Every lane's square root, correctly rounded.
-@inline pub fn std.simd.f32x8.sqrt(v: simd<f32, 8>) -> simd<f32, 8> {
-    let xs: [f32; 8] = std.simd.f32x8.to_array(v)
-    std.simd.f32x8.from_array([
-        xs[0].sqrt(), xs[1].sqrt(), xs[2].sqrt(), xs[3].sqrt(),
-        xs[4].sqrt(), xs[5].sqrt(), xs[6].sqrt(), xs[7].sqrt(),
-    ])
-}
+/// Every lane's square root, correctly rounded (`llvm.sqrt` on a vector).
+@inline pub fn std.simd.f32x8.sqrt(v: simd<f32, 8>) -> simd<f32, 8> = @intrinsic("simd_sqrt");
 /// The smaller lane of each pair (a NaN operand is not ordered, so `b` wins).
 @inline(always) pub fn std.simd.f32x8.min(a: simd<f32, 8>, b: simd<f32, 8>) -> simd<f32, 8> { std.simd.f32x8.select(a < b, a, b) }
 /// The larger lane of each pair (a NaN operand is not ordered, so `b` wins).
@@ -978,11 +969,8 @@ pub fn std.simd.f32x2.reduce_add(v: simd<f32, 2>) -> f32 = @intrinsic("simd_redu
     let xs: [f32; 2] = std.simd.f32x2.to_array(v)
     std.simd.f32x2.from_array([xs[0].abs(), xs[1].abs()])
 }
-/// Every lane's square root, correctly rounded.
-@inline pub fn std.simd.f32x2.sqrt(v: simd<f32, 2>) -> simd<f32, 2> {
-    let xs: [f32; 2] = std.simd.f32x2.to_array(v)
-    std.simd.f32x2.from_array([xs[0].sqrt(), xs[1].sqrt()])
-}
+/// Every lane's square root, correctly rounded (`llvm.sqrt` on a vector).
+@inline pub fn std.simd.f32x2.sqrt(v: simd<f32, 2>) -> simd<f32, 2> = @intrinsic("simd_sqrt");
 @inline(always) pub fn std.simd.f32x2.min(a: simd<f32, 2>, b: simd<f32, 2>) -> simd<f32, 2> { std.simd.f32x2.select(a < b, a, b) }
 
 @inline(always) pub fn std.simd.f32x2.max(a: simd<f32, 2>, b: simd<f32, 2>) -> simd<f32, 2> { std.simd.f32x2.select(a > b, a, b) }
@@ -1048,11 +1036,8 @@ pub fn std.simd.f64x4.reduce_add(v: simd<f64, 4>) -> f64 = @intrinsic("simd_redu
 /// Every lane negated.
 @inline(always) pub fn std.simd.f64x4.neg(v: simd<f64, 4>) -> simd<f64, 4> { -v }
 
-/// Every lane's square root, correctly rounded.
-@inline pub fn std.simd.f64x4.sqrt(v: simd<f64, 4>) -> simd<f64, 4> {
-    let xs: [f64; 4] = std.simd.f64x4.to_array(v)
-    std.simd.f64x4.from_array([xs[0].sqrt(), xs[1].sqrt(), xs[2].sqrt(), xs[3].sqrt()])
-}
+/// Every lane's square root, correctly rounded (`llvm.sqrt` on a vector).
+@inline pub fn std.simd.f64x4.sqrt(v: simd<f64, 4>) -> simd<f64, 4> = @intrinsic("simd_sqrt");
 
 /// Every lane's magnitude, the sign bit cleared as `fabs` clears it (so `-0.0` becomes `+0.0`).
 @inline pub fn std.simd.f64x4.abs(v: simd<f64, 4>) -> simd<f64, 4> {
@@ -1133,11 +1118,8 @@ pub fn std.simd.f64x2.reduce_add(v: simd<f64, 2>) -> f64 = @intrinsic("simd_redu
     let xs: [f64; 2] = std.simd.f64x2.to_array(v)
     std.simd.f64x2.from_array([xs[0].abs(), xs[1].abs()])
 }
-/// Every lane's square root, correctly rounded.
-@inline pub fn std.simd.f64x2.sqrt(v: simd<f64, 2>) -> simd<f64, 2> {
-    let xs: [f64; 2] = std.simd.f64x2.to_array(v)
-    std.simd.f64x2.from_array([xs[0].sqrt(), xs[1].sqrt()])
-}
+/// Every lane's square root, correctly rounded (`llvm.sqrt` on a vector).
+@inline pub fn std.simd.f64x2.sqrt(v: simd<f64, 2>) -> simd<f64, 2> = @intrinsic("simd_sqrt");
 @inline(always) pub fn std.simd.f64x2.min(a: simd<f64, 2>, b: simd<f64, 2>) -> simd<f64, 2> { std.simd.f64x2.select(a < b, a, b) }
 
 @inline(always) pub fn std.simd.f64x2.max(a: simd<f64, 2>, b: simd<f64, 2>) -> simd<f64, 2> { std.simd.f64x2.select(a > b, a, b) }

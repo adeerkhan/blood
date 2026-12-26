@@ -251,7 +251,7 @@ pub enum LayoutQuery { Size, Align, FieldOffset { @compiler.BirIds(role: "plain"
 
 @derive(Eq, bind.Pack, Copy)
 pub enum LaneOpKind {
-    Load, LoadSlice, Store, Movemask, Select, Swizzle, Alignr, Fma, SatAdd, SatSub, ReduceAdd, PopCount, StoreSlice,
+    Load, LoadSlice, Store, Movemask, Select, Swizzle, Alignr, Fma, Sqrt, SatAdd, SatSub, ReduceAdd, PopCount, StoreSlice,
     UDot, SDot, Madd, WidenU8, WidenI8, UsDot, Compress,
 }
 
@@ -262,7 +262,7 @@ pub fn LaneOpKind.stores_place(k: LaneOpKind) -> bool {
     match k {
         LaneOpKind.Store | LaneOpKind.StoreSlice => true,
         LaneOpKind.Load | LaneOpKind.LoadSlice | LaneOpKind.Movemask | LaneOpKind.Select | LaneOpKind.Swizzle
-        | LaneOpKind.Alignr | LaneOpKind.Fma | LaneOpKind.SatAdd | LaneOpKind.SatSub | LaneOpKind.ReduceAdd
+        | LaneOpKind.Alignr | LaneOpKind.Fma | LaneOpKind.Sqrt | LaneOpKind.SatAdd | LaneOpKind.SatSub | LaneOpKind.ReduceAdd
         | LaneOpKind.PopCount | LaneOpKind.UDot | LaneOpKind.SDot | LaneOpKind.Madd | LaneOpKind.WidenU8
         | LaneOpKind.WidenI8 | LaneOpKind.UsDot | LaneOpKind.Compress => false
     }

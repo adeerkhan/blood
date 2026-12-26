@@ -229,6 +229,13 @@ pub fn sn_intrinsic_types(intrinsic: Option<str>, params: Vec<blood.SigParam>, r
             let ok = elem is Option.Some(et) && types.nodes[blood.Ordinal.index(et)] is blood.TyNode.Float
             if !ok { fail sn_intrinsic_refusal(body, "@intrinsic(\"simd_fma\") requires a float vector `simd<f16|f32|f64, N>`") }
         }
+        if id is blood.intrinsics.IntrinsicId.SimdSqrt {
+            let ok = elem is Option.Some(et) && match types.nodes[blood.Ordinal.index(et)] {
+                blood.TyNode.Float { bits } => bits == 32u8 || bits == 64u8
+                _ => false
+            }
+            if !ok { fail sn_intrinsic_refusal(body, "@intrinsic(\"simd_sqrt\") requires a float vector `simd<f32|f64, N>`") }
+        }
         if id is blood.intrinsics.IntrinsicId.SimdSatAdd || id is blood.intrinsics.IntrinsicId.SimdSatSub || id is blood.intrinsics.IntrinsicId.SimdPopcount {
             let ok = elem is Option.Some(et) && types.nodes[blood.Ordinal.index(et)] is blood.TyNode.Int
             if !ok { fail sn_intrinsic_refusal(body, "@intrinsic(\"${op}\") requires an integer vector") }

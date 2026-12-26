@@ -408,7 +408,7 @@ fn NativeCode.lane_op(mut c: NativeCode, b: NativeBody, dst: Option<u32>, ty: u3
     let v = native_lanes(b, ty)?
     let count: u64 = match kind {
         .Select | .Alignr | .Fma | .UDot | .SDot | .UsDot => 3
-        .ReduceAdd | .PopCount | .Movemask | .WidenU8 | .WidenI8 => 1
+        .ReduceAdd | .PopCount | .Movemask | .WidenU8 | .WidenI8 | .Sqrt => 1
         .Load | .LoadSlice | .Store | .StoreSlice | .SatAdd | .SatSub | .Swizzle | .Madd | .Compress => 2
     }
     if args.len() != count { fail NativeGap.Inst(.LaneArgs) }
@@ -523,7 +523,7 @@ fn NativeCode.lane_op(mut c: NativeCode, b: NativeBody, dst: Option<u32>, ty: u3
             c.write(.A5, b.reg(d), .Acc, 2)
             c.lane_next(v, top)
         }
-        .Select | .Swizzle | .SatAdd | .SatSub | .PopCount | .Fma => {
+        .Select | .Swizzle | .SatAdd | .SatSub | .PopCount | .Fma | .Sqrt => {
             let top = c.lane_start(v, 0)
             match kind {
                 .Select => {
@@ -562,6 +562,14 @@ fn NativeCode.lane_op(mut c: NativeCode, b: NativeBody, dst: Option<u32>, ty: u3
                     c.lane_save()
                     c.call_c(b, if v.s is .F32 { "fmaf" } else { "fma" })
                     c.lane_restore()
+                    c.fp_out(v.s)
+                }
+                .Sqrt => {
+                    let single = v.s is .F32
+                    c.read(.Acc, .A5, b.reg(a), v.n)
+                    c.fp_bits(v.s, 0)
+                    if c.x86() { begin_rr(mut c.x, if single { .Rep } else { .Repne }, false, true, 0x51, 0, 0) }
+                    else if single { a64_fsqrt_s(mut c.a, .D0, .D0) } else { a64_fsqrt(mut c.a, .D0, .D0) }
                     c.fp_out(v.s)
                 }
                 _ => fail NativeGap.Inst(.LaneOp)
