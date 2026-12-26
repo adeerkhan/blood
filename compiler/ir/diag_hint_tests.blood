@@ -11,6 +11,7 @@ test "a refused `std.Unsafe` says what gives it to a package and who can open it
     assert package.ends_with("`main` or a test opens it with `provide { std.Unsafe } { .. }`, and its package needs `ffi` too")
     let helper = service_refusal_hint(ServiceRefusal.UnsafeNotHeld)
     assert helper.contains("without `needs` can open `std.Unsafe` on its own") && helper.contains("a helper or a layer asks for it with `needs { std.Unsafe }`")
+    assert helper.contains("configured `entry` `main`") && helper.contains("another `main` needs `entry` set to it")
     assert service_refusal_hint(ServiceRefusal.UnsafeInClosure).contains("out of the closure")
 }
 

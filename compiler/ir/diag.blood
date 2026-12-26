@@ -1058,7 +1058,7 @@ pub fn service_refusal_hint(r: ServiceRefusal) -> str {
         ServiceRefusal.UnsafeInClosure =>
             "move the raw memory work out of the closure, together with its `provide { std.Unsafe } { .. }`"
         ServiceRefusal.UnsafeNotHeld =>
-            "in a package with `ffi`, only the program's `main`, a test, or an `@export` or `@c_fn` function without `needs` can open `std.Unsafe` on its own; a helper or a layer asks for it with `needs { std.Unsafe }`"
+            "in a package with `ffi`, only the package's configured `entry` `main` (or any `main` when no `entry` is set), a test, or an `@export` or `@c_fn` function without `needs` can open `std.Unsafe` on its own; another `main` needs `entry` set to it or `needs { std.Unsafe }`; a helper or a layer asks for it with `needs { std.Unsafe }`"
         ServiceRefusal.ServiceParallel { service } => capture_hint(CaptureKind.ParallelForwarding, service)
         ServiceRefusal.ServiceClosure { service } => capture_hint(CaptureKind.ClosureParam, service)
         ServiceRefusal.Capture { service, kind } => capture_hint(kind, service)
